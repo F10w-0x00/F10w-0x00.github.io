@@ -1,10 +1,9 @@
 ---
 title: "拔智齿的经历"
-description: "拔智齿的全过程记录：拍片、付费、麻醉、手术，以及术后一周的恢复经验"
 date: 2026-07-20
-cover: "./assets/ChatGPT-Image-Jul-20_-2026_-05_29_43-PM-thumb.DmWba74d.avif"
 category: "日常"
-words: 3240
+description: "拔智齿的全过程记录：拍片、付费、麻醉、手术，以及术后一周的恢复经验"
+cover: "./assets/ChatGPT-Image-Jul-20_-2026_-05_29_43-PM-thumb.DmWba74d.avif"
 ---
 
 ## 决定拔智齿的原因
@@ -264,7 +263,7 @@ GPT 经常说医学相关需要咨询医生，但是我觉得中国的大部分�
 
 好在最终顺利，都取出来了。
 
-> [!NOTE CALLOUT-ICON-ONLY]
+> [!NOTE]
 > 有时发炎，所以想要拔。  
 > 
 > 但想到看牙医很可怕，  

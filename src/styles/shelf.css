@@ -34,92 +34,29 @@ html[data-page="home"] .site-shell > main {
 }
 
 .shelf-app {
-  --base-book-h: clamp(332px, 53dvh, 446px);
+  --base-book-h: clamp(336px, 55dvh, 456px);
   --shelf-scale: 1;
 
   position: relative;
   flex: 1 1 auto;
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   align-items: center;
   width: 100%;
   min-height: calc(100dvh - var(--site-header-height));
-  padding: clamp(16px, 2.5dvh, 26px) 0 clamp(22px, 3dvh, 34px);
+  padding: clamp(14px, 2.2dvh, 24px) 0 clamp(20px, 2.8dvh, 32px);
   overflow: hidden;
   user-select: none;
 }
 
-/* 2. Top Bar & Sliding Category Pills
+/* 2. Sliding Category Pills & Domain Filters
    ========================================================================== */
-.shelf-topbar {
-  width: min(calc(100% - 2 * var(--content-gutter)), 1140px);
-  margin: 0 auto;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.shelf-heading-group {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 12px;
-  min-width: 0;
-}
-
-.shelf-title {
-  margin: 0;
-  color: var(--text);
-  font-size: clamp(1.38rem, 2.3vw, 1.82rem);
-  font-weight: 680;
-  letter-spacing: -0.022em;
-  line-height: 1.2;
-}
-
-.shelf-count {
-  color: var(--muted);
-  font-size: 0.88rem;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-
-.shelf-all-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--muted-strong);
-  font-size: 0.92rem;
-  font-weight: 560;
-  text-decoration: underline;
-  text-decoration-color: var(--border);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.28em;
-  white-space: nowrap;
-  transition: color 0.18s ease, text-decoration-color 0.18s ease;
-}
-
-.shelf-all-link:hover,
-.shelf-all-link:focus-visible {
-  color: var(--link-internal);
-  text-decoration-color: var(--link-internal);
-}
-
-.shelf-all-arrow {
-  display: inline-block;
-  font-size: 0.92em;
-  transition: transform 0.18s ease;
-}
-
-.shelf-all-link:hover .shelf-all-arrow {
-  transform: translate(1.5px, -1.5px);
-}
-
 .shelf-tabs-wrap {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  padding: clamp(8px, 1.4dvh, 14px) var(--content-gutter) 0;
+  padding: clamp(6px, 1.2dvh, 12px) var(--content-gutter) 0;
   z-index: 6;
 }
 
@@ -129,6 +66,10 @@ html[data-page="home"] .site-shell > main {
   align-items: center;
   min-height: 26px;
   max-width: 100%;
+}
+
+.shelf-domains-wrap[hidden] {
+  display: none;
 }
 
 .shelf-domain-list {
@@ -206,19 +147,22 @@ html[data-page="home"] .site-shell > main {
   height: calc(100% - 8px);
   border-radius: 999px;
   background: var(--text);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
   transform: translate3d(0, 0, 0);
   width: 0;
   opacity: 0;
   pointer-events: none;
-  transition:
-    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-    width 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.18s ease;
+  transition: none;
 }
 
-.shelf-tabs-indicator.is-ready {
+.shelf-tabs.has-indicator .shelf-tabs-indicator {
   opacity: 1;
+}
+
+.shelf-tabs.has-indicator.is-animated .shelf-tabs-indicator {
+  transition:
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.36s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .shelf-tab {
@@ -243,6 +187,13 @@ html[data-page="home"] .site-shell > main {
   color: var(--text);
 }
 
+/* Frame-0 high-contrast pill in Light & Dark modes before JS indicator takes over */
+.shelf-tabs:not(.has-indicator) .shelf-tab.is-active {
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+}
+
 .shelf-tab.is-active {
   color: var(--bg);
 }
@@ -258,12 +209,17 @@ html[data-page="home"] .site-shell > main {
   position: relative;
   width: 100%;
   height: 100%;
-  min-height: calc(var(--base-book-h) + 96px);
+  min-height: calc(var(--base-book-h) + 84px);
   perspective: 2000px;
   perspective-origin: 50% 48%;
   overflow: hidden;
   touch-action: pan-y;
   cursor: grab;
+}
+
+.shelf-app[data-shelf-count="1"] .shelf-stage,
+.shelf-app[data-shelf-count="0"] .shelf-stage {
+  cursor: default;
 }
 
 .shelf-stage.is-dragging {
@@ -364,6 +320,12 @@ html[data-page="home"] .site-shell > main {
   transform: translate3d(var(--tx), var(--ty), var(--tz)) rotateZ(var(--rz));
   transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
+}
+
+/* Scope GPU layer promotion strictly to visible slots while actively animating */
+.shelf-app.is-animating .shelf-slot:not(.is-far),
+.shelf-app.is-animating .shelf-slot:not(.is-far) .book-object,
+.shelf-app.is-animating .shelf-slot:not(.is-far) .paper-stack {
   will-change: transform;
 }
 
@@ -427,9 +389,10 @@ html[data-page="home"] .site-shell > main {
   z-index: 100;
 }
 
-/* Front-facing 2D hit button aligned pixel-for-pixel to each object's projected screen silhouette */
+/* Front-facing 2D hit link aligned pixel-for-pixel to each object's projected screen silhouette */
 .shelf-hit {
   position: absolute;
+  display: block;
   top: 0;
   left: var(--hit-left, calc(-0.5 * var(--hit-w)));
   width: var(--hit-w);
@@ -438,8 +401,11 @@ html[data-page="home"] .site-shell > main {
   border: 0;
   border-radius: 6px;
   background: transparent;
+  color: inherit;
+  text-decoration: none;
   pointer-events: auto;
   cursor: pointer;
+  transition: none;
 }
 
 .shelf-slot.is-book:not(.is-active) .shelf-hit,
@@ -525,7 +491,6 @@ html[data-theme="dark"] .shelf-contact-shadow {
   transform: rotateY(var(--book-ry));
   transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
-  will-change: transform;
 }
 
 /* Hover gently lifts and pulls the book toward the reader without twisting cover typography into a grazing smear */
@@ -595,8 +560,7 @@ html[data-theme="dark"] .shelf-contact-shadow {
   backface-visibility: hidden;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.16),
-    -14px 18px 36px -10px rgba(0, 0, 0, 0.24);
+    inset 0 -1px 0 rgba(0, 0, 0, 0.16);
 }
 
 /* --- Face 3: Matte Paper / Cloth Spine (-X), Watertight 1.2px Corner Overlap --- */
@@ -660,7 +624,7 @@ html[data-theme="dark"] .shelf-contact-shadow {
 }
 
 .book-spine-num {
-  font-family: var(--font-mono);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -668,7 +632,7 @@ html[data-theme="dark"] .shelf-contact-shadow {
   font-variant-numeric: tabular-nums;
 }
 
-/* Vertical spine title: wraps cleanly onto 2 columns on thick books — NEVER truncates with "..." */
+/* Vertical spine title: wraps cleanly onto 2 columns on thick books while clamping overflow */
 .book-spine-center {
   position: relative;
   z-index: 1;
@@ -678,12 +642,14 @@ html[data-theme="dark"] .shelf-contact-shadow {
   height: 100%;
   padding: 14px 6px;
   min-height: 0;
+  overflow: hidden;
 }
 
 .book-spine-title {
   writing-mode: vertical-rl;
   text-orientation: mixed;
   max-height: 100%;
+  max-width: 100%;
   font-size: 0.8rem;
   font-weight: 640;
   letter-spacing: 0.01em;
@@ -692,6 +658,8 @@ html[data-theme="dark"] .shelf-contact-shadow {
   white-space: normal;
   word-break: keep-all;
   overflow-wrap: break-word;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .book-spine-footer {
@@ -701,6 +669,8 @@ html[data-theme="dark"] .shelf-contact-shadow {
   display: flex;
   flex-direction: column;
   align-items: center;
+  min-height: 0;
+  overflow: hidden;
   padding: 4px 5px 15px;
 }
 
@@ -716,6 +686,9 @@ html[data-theme="dark"] .shelf-contact-shadow {
   opacity: 0.68;
   white-space: normal;
   max-height: 92px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .shelf-slot.is-slim-book .book-spine-title {
@@ -811,7 +784,6 @@ html[data-theme="dark"] .shelf-contact-shadow {
   transform: rotateY(var(--paper-ry));
   transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
-  will-change: transform;
 }
 
 /* Shelved paper: camera-compensated uniform angle showing crisp Page 1 + generous gallery breathing room */
@@ -830,7 +802,6 @@ html[data-theme="dark"] .shelf-contact-shadow {
   border-radius: 2px;
   background: #f5f3ee;
   border: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow: 0 8px 22px -12px rgba(0, 0, 0, 0.24);
   transform-origin: 18% 82%;
   transition: transform 0.54s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
 }
@@ -936,6 +907,18 @@ html[data-theme="dark"] .shelf-contact-shadow {
   color: var(--cover-fg, #1d1d1f);
   text-align: left;
   overflow: hidden;
+}
+
+.shelf-cover-picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.shelf-cover-fallback[hidden],
+.shelf-cover-art.is-fallback-cover .shelf-cover-picture,
+.shelf-cover-art.is-fallback-cover .paper-staple {
+  display: none;
 }
 
 .shelf-cover-photo {
@@ -1059,7 +1042,7 @@ html[data-theme="dark"] .shelf-contact-shadow {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-family: var(--font-mono);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.66rem;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -1096,7 +1079,7 @@ html[data-theme="dark"] .shelf-contact-shadow {
 
 .editorial-paper-kicker {
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.62rem;
   font-weight: 500;
   letter-spacing: 0.12em;
@@ -1187,9 +1170,7 @@ html[data-theme="dark"] .shelf-contact-shadow {
   height: 30px;
   border: 1.5px solid color-mix(in srgb, var(--text) 46%, transparent);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--surface) 42%, transparent);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
   pointer-events: none;
   opacity: 0;
   transform: translate3d(-100px, -100px, 0) translate(-50%, -50%) scale(0.7);
@@ -1228,7 +1209,7 @@ html[data-theme="dark"] .shelf-contact-shadow {
   width: 68px;
   height: 68px;
   border-color: color-mix(in srgb, var(--border) 68%, transparent);
-  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.14);
 }
 
@@ -1263,7 +1244,7 @@ html[data-theme="dark"] .shelf-contact-shadow {
    9. Empty State
    ========================================================================== */
 .shelf-empty {
-  grid-row: 3;
+  grid-row: 2;
   max-width: 460px;
   margin: 0 auto;
   padding: 28px 30px;
@@ -1292,7 +1273,7 @@ html[data-theme="dark"] .shelf-contact-shadow {
   border-radius: 6px;
   background: var(--code-soft);
   color: var(--inline-code-text);
-  font-family: var(--font-mono);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.86em;
 }
 
@@ -1406,7 +1387,7 @@ html[data-theme="dark"] .shelf-contact-shadow {
 .shelf-modal-kicker {
   margin: 0 0 10px;
   color: var(--muted);
-  font-family: var(--font-mono);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.78rem;
   font-weight: 560;
   letter-spacing: 0.08em;
@@ -1421,6 +1402,7 @@ html[data-theme="dark"] .shelf-contact-shadow {
   font-weight: 680;
   letter-spacing: -0.02em;
   line-height: 1.2;
+  overflow-wrap: break-word;
 }
 
 .shelf-modal-meta {
@@ -1428,6 +1410,7 @@ html[data-theme="dark"] .shelf-contact-shadow {
   color: var(--muted);
   font-size: 0.92rem;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
 }
 
 .shelf-modal-desc {
@@ -1436,6 +1419,7 @@ html[data-theme="dark"] .shelf-contact-shadow {
   color: var(--muted-strong);
   font-size: 1rem;
   line-height: 1.75;
+  overflow-wrap: break-word;
 }
 
 .shelf-modal-outline-wrap {
@@ -1475,7 +1459,7 @@ html[data-theme="dark"] .shelf-contact-shadow {
 .shelf-modal-outline-num {
   flex: 0 0 auto;
   color: var(--muted);
-  font-family: var(--font-mono);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.74rem;
   font-variant-numeric: tabular-nums;
 }
@@ -1556,10 +1540,6 @@ html[data-theme="dark"] .shelf-contact-shadow {
 }
 
 @media (max-width: 520px) {
-  .shelf-topbar {
-    width: calc(100% - 32px);
-  }
-
   .shelf-tabs-wrap {
     padding-inline: 16px;
   }
@@ -1572,6 +1552,146 @@ html[data-theme="dark"] .shelf-contact-shadow {
   .book-spine-title {
     font-size: 0.78rem;
   }
+}
+
+/* Short-landscape viewport scaling (e.g. 844x390 landscape phone) */
+@media (max-height: 620px) {
+  .shelf-app {
+    --base-book-h: clamp(190px, 54dvh, 276px);
+    --shelf-scale: 0.72;
+    padding: 8px 0 14px;
+  }
+
+  .shelf-tabs-wrap {
+    padding-top: 4px;
+    gap: 4px;
+  }
+
+  .shelf-stage {
+    min-height: calc(var(--base-book-h) + 56px);
+  }
+}
+
+/* ==========================================================================
+   12. Zero-JS & JS-Error Graceful Fallback Gallery (Horizontal Scroll-Snap)
+   ========================================================================== */
+html:not(.js)[data-page="home"],
+html:not(.js)[data-page="home"] body {
+  height: auto;
+  overflow: auto;
+}
+
+html:not(.js) .shelf-app,
+.shelf-app.is-fallback {
+  overflow: visible;
+  user-select: auto;
+}
+
+html:not(.js) .shelf-tabs-wrap,
+.shelf-app.is-fallback .shelf-tabs-wrap,
+html:not(.js) .shelf-ledge,
+.shelf-app.is-fallback .shelf-ledge,
+html:not(.js) .shelf-cursor,
+.shelf-app.is-fallback .shelf-cursor,
+html:not(.js) .shelf-contact-shadow,
+.shelf-app.is-fallback .shelf-contact-shadow {
+  display: none;
+}
+
+html:not(.js) .shelf-stage,
+.shelf-app.is-fallback .shelf-stage {
+  perspective: none;
+  overflow: visible;
+  cursor: default;
+  min-height: auto;
+  height: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 0 36px;
+}
+
+html:not(.js) .shelf-track,
+.shelf-app.is-fallback .shelf-track {
+  display: flex;
+  align-items: flex-end;
+  justify-content: safe center;
+  gap: clamp(20px, 3vw, 36px);
+  width: 100%;
+  height: auto;
+  padding: 16px var(--content-gutter) 28px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  transform-style: flat;
+  pointer-events: auto;
+}
+
+html:not(.js) .shelf-slot,
+.shelf-app.is-fallback .shelf-slot {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  flex: 0 0 auto;
+  width: var(--cw);
+  height: var(--bh);
+  transform: none !important;
+  transition: transform 0.22s ease;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  scroll-snap-align: center;
+  transform-style: flat;
+  z-index: auto !important;
+  will-change: auto;
+}
+
+.shelf-app.is-fallback .shelf-slot[data-shelf-clone] {
+  display: none;
+}
+
+html:not(.js) .shelf-slot:hover,
+.shelf-app.is-fallback .shelf-slot:hover {
+  transform: translateY(-6px) !important;
+}
+
+html:not(.js) .book-object,
+html:not(.js) .paper-stack,
+.shelf-app.is-fallback .book-object,
+.shelf-app.is-fallback .paper-stack {
+  left: 0;
+  transform: none !important;
+  transform-style: flat;
+  will-change: auto;
+}
+
+html:not(.js) .book-spine,
+html:not(.js) .book-pages,
+html:not(.js) .book-top-pages,
+html:not(.js) .book-back,
+html:not(.js) .paper-edge,
+.shelf-app.is-fallback .book-spine,
+.shelf-app.is-fallback .book-pages,
+.shelf-app.is-fallback .book-top-pages,
+.shelf-app.is-fallback .book-back,
+.shelf-app.is-fallback .paper-edge {
+  display: none;
+}
+
+html:not(.js) .book-front,
+html:not(.js) .paper-front,
+.shelf-app.is-fallback .book-front,
+.shelf-app.is-fallback .paper-front {
+  transform: none;
+  border-radius: 6px;
+}
+
+html:not(.js) .shelf-hit,
+.shelf-app.is-fallback .shelf-hit {
+  inset: 0;
+  left: 0 !important;
+  width: 100% !important;
+  height: 100%;
+  transform: none !important;
+  z-index: 5;
 }
 
 @media (prefers-reduced-motion: reduce) {

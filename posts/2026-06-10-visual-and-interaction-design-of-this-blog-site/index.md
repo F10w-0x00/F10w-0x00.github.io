@@ -1,10 +1,9 @@
 ---
 title: "本博客站的视觉和交互设计"
-description: "对博客站的设计思路的记录，也是对参与博客站建设的人的致谢"
 date: 2026-06-10
-cover: "./assets/3C00CB1E-3C8A-48A9-9FE2-BE12F01B7E87-thumb.CigA-ns2.avif"
 category: "博客站"
-words: 3659
+description: "对博客站的设计思路的记录，也是对参与博客站建设的人的致谢"
+cover: "./assets/3C00CB1E-3C8A-48A9-9FE2-BE12F01B7E87-thumb.CigA-ns2.avif"
 ---
 
 Coding agent 虽然有很强的编码能力，但目前还是缺乏设计的品位。

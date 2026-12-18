@@ -1,10 +1,9 @@
 ---
 title: "推荐几位我在看的 UP（三）"
-description: "无关茉莉星、董晨宇、徐师傅、技术爬爬虾"
 date: 2026-07-25
-cover: "./assets/wp8667993-bilibili-wallpapers-1-thumb.RWTKrlzg.avif"
 category: "UP主推荐"
-words: 1860
+description: "无关茉莉星、董晨宇、徐师傅、技术爬爬虾"
+cover: "./assets/wp8667993-bilibili-wallpapers-1-thumb.RWTKrlzg.avif"
 ---
 
 ## 无关茉莉星

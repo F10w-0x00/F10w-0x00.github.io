@@ -1,0 +1,6 @@
+---
+// src/components/ItalicFont.astro
+// 按需加载 Figtree 斜体可变字体（使用 Vite ?inline 仅在包含斜体的文章内注入）
+import italicCss from '@fontsource-variable/figtree/wght-italic.css?inline';
+---
+<style is:inline set:html={italicCss} />

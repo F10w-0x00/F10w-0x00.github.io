@@ -1,8 +1,15 @@
 // src/pages/rss.xml.js
 import { getAllPosts } from '../utils/posts';
+import { buildPostUrl } from '../utils/post-helpers.mjs';
+
+const XML_INVALID_CHARS_RE = /[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g;
+
+function sanitizeXmlText(str) {
+  return String(str ?? '').replace(XML_INVALID_CHARS_RE, '');
+}
 
 function escapeXml(str) {
-  return String(str ?? '')
+  return sanitizeXmlText(str)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -11,17 +18,19 @@ function escapeXml(str) {
 }
 
 function escapeCdata(str) {
-  return String(str ?? '').replace(/]]>/g, ']]]]><![CDATA[>');
+  return sanitizeXmlText(str).replace(/]]>/g, ']]]]><![CDATA[>');
 }
 
 export async function GET(context) {
   const posts = await getAllPosts({ includeDrafts: false });
   const site = context.site ? String(context.site).replace(/\/$/, '') : 'https://f10w-0x00.github.io';
 
+  const latestTs = posts.reduce((maxTs, post) => Math.max(maxTs, post.timestamp || 0), 0);
+  const lastBuildDate = new Date(latestTs > 0 ? latestTs : 0).toUTCString();
+
   const items = posts
     .map((post) => {
-      const encodedSlug = post.slug.split('/').map(encodeURIComponent).join('/');
-      const link = `${site}/blog/${encodedSlug}/`;
+      const link = `${site}${buildPostUrl(post.slug)}`;
       const pubDate = new Date(post.dateISO).toUTCString();
       return `    <item>
       <title><![CDATA[${escapeCdata(post.title)}]]></title>
@@ -42,14 +51,14 @@ export async function GET(context) {
     <description><![CDATA[f10w-0x00 的个人博客，收录学习、技术与日常的观察和记录。]]></description>
     <language>zh-CN</language>
     <atom:link href="${escapeXml(site)}/rss.xml" rel="self" type="application/rss+xml" />
-    <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
+    <lastBuildDate>${lastBuildDate}</lastBuildDate>
 ${items}
   </channel>
 </rss>`;
 
   return new Response(xml, {
     headers: {
-      'Content-Type': 'application/xml; charset=utf-8'
-    }
+      'Content-Type': 'application/xml; charset=utf-8',
+    },
   });
 }

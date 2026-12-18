@@ -1,21 +1,52 @@
 ---
 // src/pages/index.astro
-// 首页：100vh 画廊级物理 3D 书架（实体精装书 + 真实薄纸装订论文叠 + 建筑搁板光影）
+// 首页：极简无干扰 100dvh 物理 3D 书架（1× SSR Frame-0 零堆叠 + 零 JS 可点击回退 + 0ms 弹窗预览）
+import { getImage } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ShelfCover from '../components/ShelfCover.astro';
+import '../styles/shelf.css';
 import { getShelfData } from '../utils/posts';
+import {
+  SHELF_COVER_QUALITY,
+  SHELF_COVER_SIZES,
+  SSR_BASE_BOOK_H,
+  SSR_VIEWPORT_HALF_W,
+  buildSlotGeometry,
+  computeDynamicCullRadius,
+  computeHitBounds,
+  computeResponsiveCoverWidths,
+  computeWindowLayout,
+} from '../utils/shelf-layout.mjs';
 
 const { items, sections } = await getShelfData();
 const hasAnyDomains = sections.some((sec) => sec.domains.length > 0);
+const initialSectionHasDomains = (sections[0]?.domains.length ?? 0) > 0;
 const isInfinite = items.length >= 7;
-const rawSlots = isInfinite
-  ? [0, 1, 2].flatMap((copy) => items.map((item) => ({ item, copy })))
-  : items.map((item) => ({ item, copy: 0 }));
 
-const renderedSlots = rawSlots.map(({ item, copy }, slotIdx) => {
-  const isInitialActive = isInfinite ? copy === 1 && item.index === 0 : slotIdx === 0;
+const ssrCullRadius = computeDynamicCullRadius(items.length, SSR_VIEWPORT_HALF_W);
+const ssrGeometries = items.map((item) => buildSlotGeometry(item, SSR_BASE_BOOK_H, 1));
+const ssrPoses = computeWindowLayout(ssrGeometries, 0, {
+  isInfinite,
+  cullRadius: ssrCullRadius,
+  viewportHalfW: SSR_VIEWPORT_HALF_W,
+  scale: 1,
+});
+
+const renderedSlots = items.map((item, idx) => {
+  let dist = idx;
+  if (isInfinite && dist > Math.floor(items.length / 2)) {
+    dist -= items.length;
+  }
+  const absDist = Math.abs(dist);
+  const pose = ssrPoses.get(dist);
+  const isInitialActive = idx === 0;
+  const isFar = !pose || absDist > ssrCullRadius;
   const isSlimBook = item.type === 'book' && item.spineWidth <= 46;
-  const styleVars = [
+  const focus = Math.max(0, Math.min(1, 1 - absDist));
+  const zIndex = Math.round(10 + focus * 90 - Math.min(9, absDist));
+  const hit = pose ? computeHitBounds(pose, ssrGeometries[idx], isInitialActive) : null;
+
+  const styleTokens = [
     `--band-bg:${item.palette.band}`,
     `--band-fg:${item.palette.bandFg}`,
     `--spine-bg:${item.palette.spineBg}`,
@@ -23,9 +54,49 @@ const renderedSlots = rawSlots.map(({ item, copy }, slotIdx) => {
     `--item-t:${item.spineWidth}px`,
     `--item-h-scale:${item.heightScale}`,
     `--item-ratio:${item.coverRatio}`,
-  ].join(';');
-  return { item, copy, isInitialActive, isSlimBook, styleVars };
+  ];
+
+  if (pose && hit) {
+    styleTokens.push(
+      `--tx:${pose.x.toFixed(2)}px`,
+      `--ty:${pose.ty.toFixed(2)}px`,
+      `--tz:${pose.z.toFixed(2)}px`,
+      `--rz:${pose.rz.toFixed(2)}deg`,
+      `--book-ry:${pose.ry.toFixed(2)}deg`,
+      `--paper-ry:${pose.ry.toFixed(2)}deg`,
+      `--hit-w:${hit.width}px`,
+      `--hit-left:${hit.left}px`,
+      `z-index:${zIndex}`,
+    );
+  }
+
+  const coverLoading: 'eager' | 'lazy' = absDist <= 2 ? 'eager' : 'lazy';
+  const coverPriority: 'high' | 'low' = isInitialActive ? 'high' : 'low';
+
+  return {
+    item,
+    dist,
+    isInitialActive,
+    isFar,
+    isSlimBook,
+    styleVars: styleTokens.join(';'),
+    coverLoading,
+    coverPriority,
+  };
 });
+
+const heroCover = items[0]?.cover;
+const heroWidths = heroCover ? computeResponsiveCoverWidths(heroCover.width) : [];
+const heroPreload =
+  heroCover && heroCover.format !== 'svg'
+    ? await getImage({
+        src: heroCover,
+        width: heroWidths[heroWidths.length - 1],
+        widths: heroWidths,
+        format: 'avif',
+        quality: SHELF_COVER_QUALITY,
+      })
+    : null;
 
 const clientPayload = items.map((item) => ({
   index: item.index,
@@ -48,6 +119,13 @@ const clientPayload = items.map((item) => ({
   words: item.words,
   outline: item.outline,
 }));
+
+const serializedPayload = JSON.stringify(clientPayload)
+  .replace(/</g, '\\u003c')
+  .replace(/>/g, '\\u003e')
+  .replace(/&/g, '\\u0026')
+  .replace(/\u2028/g, '\\u2028')
+  .replace(/\u2029/g, '\\u2029');
 ---
 
 <BaseLayout
@@ -56,26 +134,37 @@ const clientPayload = items.map((item) => ({
   pageName="home"
   activeNav="home"
 >
+  <Fragment slot="head">
+    {heroPreload && (
+      <link
+        rel="preload"
+        as="image"
+        type="image/avif"
+        href={heroPreload.src}
+        imagesrcset={heroPreload.srcSet.attribute}
+        imagesizes={SHELF_COVER_SIZES}
+        fetchpriority="high"
+      />
+    )}
+    {heroCover && heroCover.format === 'svg' && (
+      <link
+        rel="preload"
+        as="image"
+        type="image/svg+xml"
+        href={heroCover.src}
+        fetchpriority="high"
+      />
+    )}
+  </Fragment>
+
   <section
     class="shelf-app"
     aria-labelledby="shelf-page-title"
     data-shelf-root
     data-shelf-infinite={String(isInfinite)}
+    data-shelf-count={String(items.length)}
   >
-    <div class="shelf-topbar">
-      <div class="shelf-heading-group">
-        <h1 id="shelf-page-title" class="shelf-title">F10w's Shelf</h1>
-        {items.length > 0 && (
-          <span class="shelf-count">
-            {items.length} {items.length === 1 ? 'item' : 'items'}
-          </span>
-        )}
-      </div>
-      <a class="shelf-all-link" href="/blog/">
-        <span>All Posts</span>
-        <span class="shelf-all-arrow" aria-hidden="true">↗</span>
-      </a>
-    </div>
+    <h1 id="shelf-page-title" class="sr-only">F10w's Shelf</h1>
 
     {items.length > 0 ? (
       <>
@@ -97,14 +186,18 @@ const clientPayload = items.map((item) => ({
           </div>
 
           {hasAnyDomains && (
-            <div class="shelf-domains-wrap" data-shelf-domains>
+            <div
+              class="shelf-domains-wrap"
+              data-shelf-domains
+              hidden={!initialSectionHasDomains}
+            >
               {sections.map((sec, secIdx) => (
                 <div
                   class="shelf-domain-list"
                   role="group"
                   aria-label={`${sec.label} 领域`}
                   data-domain-section={sec.type}
-                  hidden={secIdx !== 0}
+                  hidden={secIdx !== 0 || sec.domains.length === 0}
                 >
                   {sec.domains.map((dom, domIdx) => (
                     <button
@@ -127,12 +220,15 @@ const clientPayload = items.map((item) => ({
           <div class="shelf-ledge" aria-hidden="true"></div>
 
           <div class="shelf-track" data-shelf-track>
-            {renderedSlots.map(({ item, copy, isInitialActive, isSlimBook, styleVars }) => (
+            {renderedSlots.map(({ item, dist, isInitialActive, isFar, isSlimBook, styleVars, coverLoading, coverPriority }) => (
               <div
                 class:list={[
                   'shelf-slot',
                   item.type === 'paper' ? 'is-paper' : 'is-book',
                   isInitialActive && 'is-active',
+                  dist < 0 && 'is-left',
+                  dist > 0 && 'is-right',
+                  isFar && 'is-far',
                   isSlimBook && 'is-slim-book',
                 ]}
                 style={styleVars}
@@ -142,23 +238,30 @@ const clientPayload = items.map((item) => ({
                 data-thickness={item.spineWidth}
                 data-cover-ratio={item.coverRatio}
                 data-height-scale={item.heightScale}
-                aria-hidden={isInfinite && copy !== 1 ? 'true' : undefined}
               >
                 {item.type === 'paper' ? (
-                  /* === 物理实体 1：真实超薄打印论文叠（多页微错位层叠 + 极薄纸边 + 左上装订钉） === */
                   <div class="paper-stack" aria-hidden="true">
                     <div class="paper-sheet-back is-sheet-3"></div>
                     <div class="paper-sheet-back is-sheet-2"></div>
                     <div class="paper-edge"></div>
                     <div class="paper-front">
-                      <ShelfCover item={item} size="shelf" />
+                      <ShelfCover
+                        item={item}
+                        size="shelf"
+                        loading={coverLoading}
+                        fetchpriority={coverPriority}
+                      />
                     </div>
                   </div>
                 ) : (
-                  /* === 物理实体 2：工作室级闭合精装书（柔光圆柱书脊 + 硬壳凸边 + 细腻乳白书芯切面） === */
                   <div class="book-object" aria-hidden="true">
                     <div class="book-front">
-                      <ShelfCover item={item} size="shelf" />
+                      <ShelfCover
+                        item={item}
+                        size="shelf"
+                        loading={coverLoading}
+                        fetchpriority={coverPriority}
+                      />
                     </div>
                     <div class="book-spine">
                       <div class="book-spine-cap">
@@ -177,16 +280,18 @@ const clientPayload = items.map((item) => ({
                   </div>
                 )}
 
-                {/* 平面前向交互热区：合拢态选中该项，居中态点击打开沉浸式预览弹窗（零 3D 命中穿透） */}
-                <button
-                  type="button"
+                <a
+                  href={item.url}
                   class="shelf-hit"
+                  draggable="false"
                   aria-label={
                     isInitialActive
                       ? `打开预览：${item.postTitle}`
                       : `切换到 ${item.typeLabel} ${item.numberLabel}：${item.postTitle}`
                   }
-                ></button>
+                >
+                  <span class="sr-only">{item.postTitle}</span>
+                </a>
 
                 <div class="shelf-contact-shadow" aria-hidden="true"></div>
               </div>
@@ -199,23 +304,25 @@ const clientPayload = items.map((item) => ({
           </div>
         </div>
 
-        {items.map((item) => (
-          <template id={`shelf-modal-art-${item.index}`}>
-            <ShelfCover item={item} size="modal" />
-          </template>
-        ))}
+        <div
+          class="sr-only"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          data-shelf-live
+        ></div>
 
         <script
           id="shelf-items-data"
           type="application/json"
-          set:html={JSON.stringify(clientPayload).replace(/</g, '\\u003c')}
+          set:html={serializedPayload}
         />
       </>
     ) : (
       <div class="shelf-empty" role="status">
         <h2>书架目前还是空的</h2>
         <p>
-          在任意博客文章的 Frontmatter 中加上 <code>tags: ["book"]</code> 或 <code>tags: ["paper"]</code>，它就会自动上架到这里。
+          在任意博客文章的 Frontmatter 中配置 <code>shelf</code>（<code>type: book</code> 或 <code>type: paper</code>），它就会自动上架到这里。
         </p>
         <a class="shelf-modal-cta" href="/blog/">
           <span>浏览全部文章</span>
@@ -269,5 +376,5 @@ const clientPayload = items.map((item) => ({
     </div>
   )}
 
-  <script src="../scripts/shelf.js"></script>
+  {items.length > 0 && <script src="../scripts/shelf.js"></script>}
 </BaseLayout>

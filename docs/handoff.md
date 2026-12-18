@@ -27,7 +27,7 @@
 - **纯粹交互理念**：客户端交互由集中式 Vanilla JavaScript 驱动（`src/scripts/main.js` 与首页 3D 书架引擎 `src/scripts/shelf.js`），无 React/Vue 运行时开销。
 - **编译与集成扩展**：
   - `remark-math` + `rehype-katex`：编译期渲染 LaTeX 行内/块级公式（`BaseLayout.astro` 直接引入自托管 `katex/dist/katex.min.css`）；
-  - `src/plugins/rehype-blog-content.mjs`：处理同目录附件卡片、图注 Figure、5 种 Callout 与外链 Favicon；
+  - `src/plugins/rehype-blog-content.mjs`：处理同目录附件卡片、图注 Figure、`[!NOTE]` 虚线笔记框与外链 Favicon；
   - `src/integrations/post-attachments.mjs`：开发态直出 `/post-assets/` 附件、生产态仅拷贝已发布文章实际引用的附件至 `dist/post-assets/`。
 - **长期防劣化脚手架**：`scripts/new-post.mjs`（`pnpm new`）与 `scripts/check-blog.mjs`（`pnpm check`）。
 - **运行与构建环境**：标准 Node.js（22+）+ `pnpm@10.5.2`（支持 Windows / macOS / Linux / NixOS）。
@@ -123,16 +123,18 @@
 ### 5.1 撰写与发布新文章（无需本地运行 `pnpm`）
 1. **方式 A（直接放文件，零命令行）**：在 `posts/` 下手动新建 `YYYY-MM-DD-your-slug/index.md` 与 `assets/` 子目录（无图纯文字文章也可以直接放 `posts/YYYY-MM-DD-your-slug.md`）；推送或通过 GitHub 网页上传到 `main` 分支，GitHub Actions 会在云端全自动构建上线。
 2. **方式 B（可选快捷命令）**：在本地装有 Node/pnpm 时，也可运行 `pnpm new my-slug --title "文章标题" --category 学习` 一键生成目录与模板；
-3. 顶部包含标准 YAML Frontmatter（由 `src/content.config.ts` 强类型校验，`title` 和 `date` 必填，其余均可选）：
+3. 顶部包含标准 YAML Frontmatter（由 `src/content.config.ts` 严格校验，`title` 和 `date` 必填，字数自动统计；可选 `shelf` 块显式控制是否上架首页 3D 书架）：
    ```yaml
    ---
    title: "文章标题"
-   description: "文章摘要，用于首页卡片和文章副标题展示"
    date: 2026-11-24
    category: "日常"
+   description: "文章摘要，用于归档卡片、文章副标题与书架弹窗展示"
    cover: ./assets/cover.png  # 可选，相对路径，建议比例 2:1
-   words: 2500                # 可选，留空时自动统计
    draft: false               # 可选，true 时生产构建与 RSS 自动隐藏
+   # shelf:                   # 可选：写了即上架首页 3D 书架
+   #   type: book             # 必填：book | paper
+   #   domain: "Systems"      # 可选：二级领域筛选标签
    ---
    ```
 4. 正文内部一律由二级标题 `##` 开始，**严禁在正文中使用一级标题 `#`**。

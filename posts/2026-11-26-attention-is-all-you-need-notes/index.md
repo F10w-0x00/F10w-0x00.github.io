@@ -1,9 +1,8 @@
 ---
 title: "精读 Attention Is All You Need"
-description: "彻底抛弃循环与卷积结构，仅凭自注意力机制重塑序列建模与现代大语言模型底座的里程碑论文。"
 date: 2026-11-26
 category: "学习"
-tags: ["paper", "ai"]
+description: "彻底抛弃循环与卷积结构，仅凭自注意力机制重塑序列建模与现代大语言模型底座的里程碑论文。"
 shelf:
   type: paper
   domain: "AI"
@@ -15,8 +14,8 @@ shelf:
   order: 2
 ---
 
-> [!TIP] 论文书架示范说明
-> 这是一篇示范论文精读笔记：在 Frontmatter 标记 `tags: ["paper"]` 或 `shelf: { type: paper }` 后，首页 3D 书架会自动以**学术抽印本（Offprint）**样式为它生成实体封面与编号书脊，并将正文 `##` 小节提取至预览弹窗。
+> [!NOTE] 论文书架示范说明
+> 这是一篇示范论文精读笔记：在 Frontmatter 配置 `shelf`（`type: paper`）后，首页 3D 书架会自动以**学术抽印本（Offprint）**样式为它生成实体封面与编号纸叠，并将正文 `##` 小节提取至预览弹窗。
 
 ## 研究动机：摆脱顺序依赖
 

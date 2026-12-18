@@ -38,7 +38,7 @@
 │   │       ├── index.astro                     # 文档归档页（分类/年份过滤 + 60°旋转排序）
 │   │       └── [...slug].astro                 # 动态文章详情页（兼容单段与子目录路径）
 │   ├── plugins/
-│   │   └── rehype-blog-content.mjs             # 编译期插件（极简下载卡片、图注、Callout、外链图标）
+│   │   └── rehype-blog-content.mjs             # 编译期插件（极简下载卡片、图注、虚线笔记框、外链图标）
 │   ├── scripts/
 │   │   ├── main.js                             # 客户端主交互（设置抽屉、已读标记、代码一键复制）
 │   │   └── shelf.js                            # 首页 3D 书架引擎（滚轮/键盘/触屏/光标/预览弹窗）
@@ -48,7 +48,7 @@
 │   │   ├── base.css                            # 基础重置、容器、顶栏与设置抽屉
 │   │   ├── archive.css                         # 文档归档页样式
 │   │   ├── shelf.css                           # 首页 3D 书架与沉浸式预览弹窗样式
-│   │   ├── article.css                         # 正文排版、代码块、Callout 与下载卡片
+│   │   ├── article.css                         # 正文排版、代码块、虚线笔记框与下载卡片
 │   │   └── responsive.css                      # 响应式断点
 │   └── utils/
 │       ├── post-helpers.mjs                    # 纯 Node 辅助函数（日期兜底、Slug 规范化、自动字数统计）
@@ -125,28 +125,31 @@ pnpm preview
 
 ## Markdown 写作语法速查表
 
-### 1. Frontmatter 元数据模板
+### 1. Frontmatter 元数据模板（严格校验，一字段一职责）
+
+全站只有两块清晰的 YAML 配置：**文章基础信息**（仅 `title` 与 `date` 必填；字数由构建期全自动统计，无多余 `tags`/`words` 字段）与 **首页 3D 书架配置 `shelf`**（显式开关：写了即上架，不写即不上架）。
 
 ```yaml
 ---
-title: "文章标题"
-description: "文章摘要，用于书架弹窗、归档卡片与文章副标题展示"
-date: 2026-10-25
-category: "学习"
-tags: ["book"]             # 可选：包含 book / paper / 书 / 论文 即自动上架首页 F10w's Shelf
-shelf:                     # 可选：书架精细配置（不写全部自动兜底）
-  type: book               # book | paper
-  group: "Books"           # 书架顶部分组胶囊名称（默认 Books / Papers）
-  title: "短书名"           # 书脊与封面标题（默认取文章 title）
-  author: "作者 / 会议年份"  # 书脊与封面底部落款（默认取年份）
-  pages: 611               # 可选：真实页数，自动映射物理厚度（论文纤薄纸叠 10–18px，精装书脊 38–86px）
-  # thickness: medium      # 可选：也可直接填 paper / thin / medium / thick 或具体像素数
-  color: "#4a6b7c"         # 可选：自定义莫兰迪书脊色带
-  cover: ./assets/book.jpg # 可选：书架竖版封面（图书原封面 / 论文第 1 页图，独立于文章横版头图）
-  order: 1                 # 可选：手动编号排序（不填按日期倒序）
-cover: ./assets/cover.png  # 可选：相对路径，构建时自动校验存在性并压缩优化
-words: 2500                # 可选：留空时构建期自动统计中文字数与英文词数
-draft: false               # 可选：设为 true 时本地开发可见，生产构建与 RSS 自动隐藏
+# === 文章基础信息 ===
+title: "文章标题"              # 必填：主标题
+date: 2026-12-18              # 必填：发布日期 YYYY-MM-DD
+category: "学习"              # 推荐：唯一文章分类（归档页按类型筛选 + 文末同分类目录，默认「未分类」）
+description: "一句话简介"      # 可选：归档卡片摘要、文章副标题、书架弹窗简介与 RSS
+cover: ./assets/cover.png     # 可选：文章横版头图（构建时自动校验存在性并压缩优化）
+draft: false                  # 可选：设为 true 时仅本地开发可见，生产构建与 RSS 自动隐藏
+
+# === 首页 3D 书架配置（可选：删除整个 shelf 块即不上架） ===
+shelf:
+  type: book                  # 必填：book（精装书）或 paper（学术论文叠），决定首页顶部一级分区
+  domain: "Systems"           # 可选：书架二级领域筛选标签（如 Systems / AI / Math）
+  title: "短书名"             # 可选：书脊与封面标题（默认取文章 title）
+  author: "作者或出处"         # 可选：书脊与封面底部落款（默认取 year）
+  year: 2017                  # 可选：出版或发表年份（默认取 date 年份）
+  pages: 611                  # 可选：真实页数，自动换算物理厚度（论文 10–18px / 精装书 38–86px）
+  color: "#ce263c"            # 可选：自定义书脊主题色（不填自动莫兰迪配色）
+  cover: ./assets/book.jpg    # 可选：书架竖版封面，独立于文章横版 cover（不填自动生成排版封面）
+  order: 1                    # 可选：同领域内排序权重，数字越小越靠前（不填按日期倒序）
 ---
 ```
 
@@ -169,13 +172,18 @@ draft: false               # 可选：设为 true 时本地开发可见，生产
 
 > 若文件体积较大（> 15 MB），建议上传至 GitHub Releases 并直接用外部直链单行引用，同样会自动渲染为极简下载卡片。
 
-### 4. 提示框 (Callouts)
+### 4. 虚线笔记框（`> [!NOTE]`）
 
-原生支持 5 种 GitHub / Obsidian Alert 提示框（`NOTE` / `TIP` / `IMPORTANT` / `WARNING` / `CAUTION`，浅/深双色莫兰迪配色），以及 `[!NOTE CALLOUT-ICON-ONLY]` 纯图标样式：
+仅保留极简四边虚线框 `> [!NOTE]`（已移除其他 Callout 类型），专为记录例题、推导过程和笔记旁注设计：
+- 写了标题（如 `> [!NOTE] [例] 求下列三阶行列式`）会渲染简洁加粗标题行（支持行内公式）；
+- 不写标题（仅 `> [!NOTE]` 后换行）则**不自动插入** `NOTE` 字样，直接显示虚线框内的正文与公式。
 
 ```markdown
-> [!TIP] 实用技巧
-> 这里写提示内容，支持粗体、行内代码、链接与数学公式。
+> [!NOTE] [例] 求下列三阶行列式
+> 这里写例题与推导步骤，支持行内/块级公式、列表与加粗。
+
+> [!NOTE]
+> 不写标题时的纯虚线笔记框。
 ```
 
 ### 5. LaTeX 数学公式（KaTeX 编译期渲染）

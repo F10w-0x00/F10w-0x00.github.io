@@ -1,9 +1,8 @@
 ---
 title: "ds cheat us"
-description: "赵高法"
 date: 2026-12-02
 category: "Truth"
-tags: ["AI News"]
+description: "赵高法"
 ---
 
 

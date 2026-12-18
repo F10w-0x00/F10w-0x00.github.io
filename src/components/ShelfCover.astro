@@ -1,41 +1,84 @@
 ---
 // src/components/ShelfCover.astro
-// 实体封面组件：支持实图封面、莫兰迪精装书排版封面、学术论文抽印本封面
-import { Image } from 'astro:assets';
+// 实体封面组件：支持响应式 AVIF/WebP 实图封面 + 失败自动回退莫兰迪排版/学术抽印本封面
+import { Image, Picture } from 'astro:assets';
 import type { ShelfItem } from '../utils/posts';
+import {
+  SHELF_COVER_QUALITY,
+  SHELF_COVER_SIZES,
+  computeResponsiveCoverWidths,
+} from '../utils/shelf-layout.mjs';
 
 interface Props {
   item: ShelfItem;
   size?: 'shelf' | 'modal';
+  loading?: 'eager' | 'lazy';
+  fetchpriority?: 'high' | 'low' | 'auto';
 }
 
-const { item, size = 'shelf' } = Astro.props;
+const {
+  item,
+  size = 'shelf',
+  loading = 'lazy',
+  fetchpriority = 'low',
+} = Astro.props;
+
 const isPaper = item.type === 'paper';
+const cover = item.cover;
+const isSvgCover = cover?.format === 'svg';
+const coverWidths = cover ? computeResponsiveCoverWidths(cover.width) : [];
+const coverMaxWidth = coverWidths.length > 0 ? coverWidths[coverWidths.length - 1] : undefined;
 ---
 
 <div
   class:list={[
     'shelf-cover-art',
-    item.cover ? 'is-photo' : isPaper ? 'is-editorial-paper' : 'is-editorial-book',
-    item.cover && isPaper && 'is-paper-page',
+    cover ? 'is-photo' : isPaper ? 'is-editorial-paper' : 'is-editorial-book',
+    cover && isPaper && 'is-paper-page',
     size === 'modal' && 'is-modal-art',
   ]}
+  data-cover-type={isPaper ? 'paper' : 'book'}
   style={`--cover-bg:${item.palette.coverBg};--cover-fg:${item.palette.coverFg};--cover-muted:${item.palette.coverMuted};--cover-band:${item.palette.band};--cover-band-fg:${item.palette.bandFg};--cover-accent:${item.palette.accent};`}
 >
-  {item.cover ? (
+  {cover && (
     <>
-      <Image
-        src={item.cover}
-        alt={item.spineTitle}
-        width={size === 'modal' ? 960 : 720}
-        loading="eager"
-        decoding="async"
-        class:list={['shelf-cover-photo', isPaper && 'is-paper-sheet']}
-      />
+      {isSvgCover ? (
+        <Image
+          src={cover}
+          alt={item.spineTitle}
+          loading={loading}
+          decoding="async"
+          fetchpriority={fetchpriority}
+          draggable="false"
+          class:list={['shelf-cover-photo', isPaper && 'is-paper-sheet']}
+        />
+      ) : (
+        <Picture
+          src={cover}
+          alt={item.spineTitle}
+          width={coverMaxWidth}
+          widths={coverWidths}
+          sizes={SHELF_COVER_SIZES}
+          formats={['avif', 'webp']}
+          fallbackFormat="webp"
+          quality={SHELF_COVER_QUALITY}
+          loading={loading}
+          decoding="async"
+          fetchpriority={fetchpriority}
+          draggable="false"
+          pictureAttributes={{ class: 'shelf-cover-picture' }}
+          class:list={['shelf-cover-photo', isPaper && 'is-paper-sheet']}
+        />
+      )}
       {isPaper && <span class="paper-staple" aria-hidden="true"></span>}
     </>
-  ) : isPaper ? (
-    <div class="editorial-paper">
+  )}
+
+  {isPaper ? (
+    <div
+      class:list={['editorial-paper', cover && 'shelf-cover-fallback']}
+      hidden={Boolean(cover)}
+    >
       <div class="editorial-paper-top">
         <span class="editorial-paper-badge">PAPER · {item.numberLabel}</span>
         <span class="editorial-paper-year">{item.year}</span>
@@ -67,7 +110,10 @@ const isPaper = item.type === 'paper';
       </div>
     </div>
   ) : (
-    <div class="editorial-book">
+    <div
+      class:list={['editorial-book', cover && 'shelf-cover-fallback']}
+      hidden={Boolean(cover)}
+    >
       <div class="editorial-book-band">
         <span class="editorial-book-num">{item.numberLabel}</span>
         <span class="editorial-book-group">{item.domain ?? item.typeLabel}</span>

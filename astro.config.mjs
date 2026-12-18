@@ -10,6 +10,16 @@ export default defineConfig({
   output: 'static',
   build: {
     format: 'directory',
+    inlineStylesheets: 'always',
+  },
+  prefetch: {
+    prefetchAll: true,
+    defaultStrategy: 'hover',
+  },
+  vite: {
+    build: {
+      assetsInlineLimit: 0,
+    },
   },
   integrations: [postAttachments()],
   markdown: {

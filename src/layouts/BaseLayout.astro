@@ -1,54 +1,67 @@
 ---
 // src/layouts/BaseLayout.astro
+import { Image } from 'astro:assets';
 import '@fontsource-variable/figtree';
-import '@fontsource-variable/figtree/wght-italic.css';
-import '@fontsource-variable/jetbrains-mono';
-import 'katex/dist/katex.min.css';
-import '../styles/global.css';
+import figtreeLatinWoff2 from '@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2?url';
+import '../styles/tokens.css';
+import '../styles/base.css';
+import avatarImage from '../assets/avatar.png';
 
 interface Props {
   title?: string;
   description?: string;
   pageName?: string;
-  activeNav?: 'home' | 'blog';
+  activeNav?: 'home' | 'blog' | 'none';
 }
 
 const {
   title = "文档 | f10w-0x00",
   description = "f10w-0x00 的个人博客，收录学习、技术与日常的观察和记录。",
   pageName = "blog-index",
-  activeNav = "blog"
+  activeNav = "blog",
 } = Astro.props;
+
+let canonicalUrl: string | null = null;
+try {
+  if (Astro.site) {
+    canonicalUrl = new URL(Astro.url.pathname, Astro.site).toString();
+  }
+} catch {
+  canonicalUrl = null;
+}
 ---
 
 <!DOCTYPE html>
 <html lang="zh-CN" data-page={pageName} data-storage-namespace="KenShelter">
   <head>
-    <!-- 防闪烁主题/偏好初始化（严格 0 FOUC） -->
+    <!-- 防闪烁主题/偏好与 JS 能力标记初始化（严格 0 FOUC） -->
     <script is:inline>
       (() => {
+        const root = document.documentElement;
+        root.classList.add('js');
+
         let theme = null;
         let fontSize = null;
         let contentWidth = null;
 
         try {
-          const storageNamespace = document.documentElement.dataset.storageNamespace || "KenShelter";
+          const storageNamespace = root.dataset.storageNamespace || 'KenShelter';
           theme = window.localStorage?.getItem(`${storageNamespace}-theme`);
           fontSize = window.localStorage?.getItem(`${storageNamespace}-font-size`);
           contentWidth = window.localStorage?.getItem(`${storageNamespace}-content-width`);
         } catch {}
 
-        const themeMode = theme === "light" || theme === "dark" ? theme : "auto";
-        const readingFontSize = fontSize === "s" || fontSize === "l" ? fontSize : "m";
-        const readingWidth = contentWidth === "s" || contentWidth === "l" ? contentWidth : "m";
+        const themeMode = theme === 'light' || theme === 'dark' ? theme : 'auto';
+        const readingFontSize = fontSize === 's' || fontSize === 'l' ? fontSize : 'm';
+        const readingWidth = contentWidth === 's' || contentWidth === 'l' ? contentWidth : 'm';
 
-        document.documentElement.dataset.themeMode = themeMode;
-        document.documentElement.dataset.fontSize = readingFontSize;
-        document.documentElement.dataset.contentWidth = readingWidth;
-        document.documentElement.dataset.externalLinkIcons = "on";
+        root.dataset.themeMode = themeMode;
+        root.dataset.fontSize = readingFontSize;
+        root.dataset.contentWidth = readingWidth;
+        root.dataset.externalLinkIcons = 'on';
 
-        if (themeMode === "light" || themeMode === "dark") {
-          document.documentElement.dataset.theme = themeMode;
+        if (themeMode === 'light' || themeMode === 'dark') {
+          root.dataset.theme = themeMode;
         }
       })();
     </script>
@@ -57,25 +70,46 @@ const {
     <meta name="description" content={description} />
     <meta name="generator" content={Astro.generator} />
     <title>{title}</title>
+    {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+    <link rel="preload" as="font" type="font/woff2" href={figtreeLatinWoff2} crossorigin />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" sizes="192x192" href="/favicons/avatar-192.png" />
     <link rel="alternate" href="/rss.xml" type="application/rss+xml" title="f10w-0x00 RSS" />
+    <slot name="head" />
   </head>
   <body>
     <div class="site-shell">
       <header class="site-header">
         <div class="site-header-inner">
           <a class="brand" href="/" aria-label="首页" title="首页">
-            <img class="brand-avatar" src="/avatar.png" alt="首页" width="28" height="28" style="border-radius: 50%; display: block; object-fit: cover;" />
+            <Image
+              class="brand-avatar"
+              src={avatarImage}
+              alt="首页"
+              width={56}
+              height={56}
+              format="webp"
+              quality={82}
+              loading="eager"
+              decoding="async"
+            />
           </a>
           <nav class="site-nav" aria-label="主导航">
-            <a href="/" aria-current={activeNav === 'home' ? 'page' : undefined}> 首页 </a>
-            <a href="/blog/" aria-current={activeNav === 'blog' ? 'page' : undefined}> 文档 </a>
+            <a href="/" aria-current={activeNav === 'home' ? 'page' : undefined}>首页</a>
+            <a href="/blog/" aria-current={activeNav === 'blog' ? 'page' : undefined}>文档</a>
           </nav>
           <div class="site-header-actions">
             <!-- 网站设置按钮 -->
-            <button class="settings-button" type="button" data-settings-toggle aria-label="打开网站设置" aria-controls="site-settings-panel" aria-expanded="false" title="网站设置">
+            <button
+              class="settings-button"
+              type="button"
+              data-settings-toggle
+              aria-label="打开网站设置"
+              aria-controls="site-settings-panel"
+              aria-expanded="false"
+              title="网站设置"
+            >
               <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
                 <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.52a2 2 0 0 1-1 1.72l-.15.1a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.1a2 2 0 0 1-1-1.72v-.52a2 2 0 0 1 1-1.72l.15-.1a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2Z"></path>
                 <circle cx="12" cy="12" r="3"></circle>
@@ -84,7 +118,15 @@ const {
           </div>
 
           <!-- 网站设置浮层抽屉面板 -->
-          <div class="site-settings-panel" id="site-settings-panel" data-settings-panel role="dialog" aria-label="网站设置" tabindex="-1" hidden>
+          <div
+            class="site-settings-panel"
+            id="site-settings-panel"
+            data-settings-panel
+            role="dialog"
+            aria-label="网站设置"
+            tabindex="-1"
+            hidden
+          >
             <div class="site-settings-header">
               <p class="site-settings-title">设置</p>
             </div>
@@ -130,7 +172,6 @@ const {
       </main>
     </div>
 
-    <!-- 统一客户端交互逻辑 -->
-    <script src="../scripts/main.js"></script>
+    <script src="../scripts/settings.js"></script>
   </body>
 </html>

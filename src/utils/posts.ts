@@ -3,10 +3,13 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import type { ImageMetadata } from 'astro';
 import {
+  buildPostUrl,
   countWords,
+  detectContentFeatures,
   extractMarkdownHeadings,
   formatChineseDate,
   parseDate,
+  pickContrastForeground,
   resolveShelfMeta,
 } from './post-helpers.mjs';
 
@@ -43,7 +46,6 @@ export interface ShelfItem {
   dateISO: string;
   words: string;
   category: string;
-  tags: string[];
   cover?: ImageMetadata;
   outline: string[];
   palette: ShelfPalette;
@@ -73,6 +75,7 @@ export interface ShelfGroup {
 
 export interface BlogPost {
   slug: string;
+  url: string;
   entry: CollectionEntry<'blog'>;
   title: string;
   description: string;
@@ -83,10 +86,12 @@ export interface BlogPost {
   timestamp: number;
   cover?: ImageMetadata;
   category: string;
-  tags: string[];
   words: string;
   rawWords: number;
   draft: boolean;
+  hasMath: boolean;
+  hasCode: boolean;
+  hasItalic: boolean;
 }
 
 // 莫兰迪书脊与精装封面色板（高对比度、深浅模式皆自然融洽）
@@ -204,6 +209,7 @@ function buildPalette(type: 'book' | 'paper', idx: number, customColor: string |
   return {
     ...base,
     band: customColor,
+    bandFg: pickContrastForeground(customColor),
     accent: customColor,
   };
 }
@@ -212,29 +218,36 @@ export async function getAllPosts(options: { includeDrafts?: boolean } = {}): Pr
   const includeDrafts = options.includeDrafts ?? import.meta.env.DEV;
   const entries = await getCollection('blog', ({ data }) => includeDrafts || !data.draft);
 
-  const posts: BlogPost[] = entries.map((entry) => {
-    const dateObj = parseDate(entry.data.date);
-    const rawWords =
-      typeof entry.data.words === 'number' && Number.isFinite(entry.data.words) && entry.data.words > 0
-        ? Math.round(entry.data.words)
-        : countWords(entry.body ?? '');
+  // 以全站最新文章年份作为确定性参考年份，避免静态站点随构建机器时钟发生跨年漂移
+  const parsedDates = entries.map((entry) => parseDate(entry.data.date));
+  const referenceYear =
+    parsedDates.reduce((maxY, d) => Math.max(maxY, d.getUTCFullYear()), 0) || 2026;
+
+  const posts: BlogPost[] = entries.map((entry, idx) => {
+    const dateObj = parsedDates[idx];
+    const body = entry.body ?? '';
+    const rawWords = countWords(body);
+    const { hasMath, hasCode, hasItalic } = detectContentFeatures(body);
 
     return {
       slug: entry.id,
+      url: buildPostUrl(entry.id),
       entry,
       title: entry.data.title,
       description: entry.data.description,
       date: dateObj,
-      dateFormatted: formatChineseDate(dateObj),
+      dateFormatted: formatChineseDate(dateObj, referenceYear),
       dateISO: dateObj.toISOString(),
       year: dateObj.getUTCFullYear(),
       timestamp: dateObj.getTime(),
       cover: entry.data.cover,
       category: entry.data.category,
-      tags: entry.data.tags ?? [],
       words: `${rawWords} 字`,
       rawWords,
       draft: entry.data.draft,
+      hasMath,
+      hasCode,
+      hasItalic,
     };
   });
 
@@ -260,15 +273,13 @@ export async function getShelfData(options: { includeDrafts?: boolean } = {}): P
   for (const post of posts) {
     const shelfField = post.entry.data.shelf;
     const meta = resolveShelfMeta({
-      tags: post.tags,
       shelf: shelfField,
       title: post.title,
       date: post.date,
     });
     if (!meta) continue;
 
-    const shelfCover =
-      shelfField && typeof shelfField === 'object' && 'cover' in shelfField ? shelfField.cover : undefined;
+    const shelfCover = shelfField?.cover;
 
     rawItems.push({ post, meta, shelfCover });
   }
@@ -281,7 +292,11 @@ export async function getShelfData(options: { includeDrafts?: boolean } = {}): P
     const aHas = a.meta.order !== null;
     const bHas = b.meta.order !== null;
     if (aHas && bHas) {
-      return (a.meta.order as number) - (b.meta.order as number) || b.post.timestamp - a.post.timestamp;
+      return (
+        (a.meta.order as number) - (b.meta.order as number) ||
+        b.post.timestamp - a.post.timestamp ||
+        a.post.slug.localeCompare(b.post.slug)
+      );
     }
     if (aHas) return -1;
     if (bHas) return 1;
@@ -335,7 +350,7 @@ export async function getShelfData(options: { includeDrafts?: boolean } = {}): P
       index: idx,
       numberLabel: String(idx + 1).padStart(2, '0'),
       slug: post.slug,
-      url: `/blog/${post.slug}/`,
+      url: buildPostUrl(post.slug),
       type: shelfType,
       typeLabel: shelfType === 'paper' ? 'Paper' : 'Book',
       domain: meta.domain,
@@ -353,7 +368,6 @@ export async function getShelfData(options: { includeDrafts?: boolean } = {}): P
       dateISO: post.dateISO,
       words: post.words,
       category: post.category,
-      tags: post.tags,
       cover: shelfCover ?? post.cover,
       outline: extractMarkdownHeadings(post.entry.body ?? ''),
       palette,

@@ -1,10 +1,9 @@
 ---
 title: "我是怎么使用 Obsidian 的"
-description: "Obsidian 的哲学和缺陷，双链笔记与本地知识库构建"
 date: 2026-10-01
-cover: "./assets/814A9B04-173E-4FFE-AD5C-2A06884329B5-thumb.C1EMAMs5.avif"
 category: "学习"
-words: 2994
+description: "Obsidian 的哲学和缺陷，双链笔记与本地知识库构建"
+cover: "./assets/814A9B04-173E-4FFE-AD5C-2A06884329B5-thumb.C1EMAMs5.avif"
 ---
 
 在换过十几个笔记软件之后，我最终把主力写作和知识沉淀的阵地停留在了 [Obsidian](https://obsidian.md)。

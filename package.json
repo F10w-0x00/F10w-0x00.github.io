@@ -9,7 +9,7 @@
     "preview": "astro preview",
     "new": "node scripts/new-post.mjs",
     "check": "node scripts/check-blog.mjs",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "astro sync && tsc --noEmit",
     "verify:dist": "node scripts/verify-dist.mjs"
   },
   "engines": {

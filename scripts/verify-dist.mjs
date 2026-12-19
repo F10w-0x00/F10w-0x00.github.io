@@ -15,6 +15,50 @@ const SITE_ORIGIN = 'https://f10w-0x00.github.io';
 const HOME_FCP_BROTLI_BUDGET = 13 * 1024; // <= 13 KB (single 14 KB TCP initcwnd)
 const ARCHIVE_CSS_BROTLI_BUDGET = 5.5 * 1024; // <= 5.5 KB CSS br on /blog/
 const PLAIN_POST_CSS_BROTLI_BUDGET = 7.2 * 1024; // <= 7.2 KB CSS br on plain blog posts (essay-length independent)
+// Classes renamed with a `katex-` prefix in KaTeX 0.19+ (checked bidirectionally between rendered HTML and inlined CSS)
+const KATEX_DRIFT_BASE_CLASSES = [
+  'accent', 'base', 'fix', 'hbox', 'hdashline', 'hline', 'inner', 'newline',
+  'overlay', 'overline', 'root', 'rule', 'sizing', 'smash', 'sout', 'stretchy',
+  'strut', 'tag', 'thinbox', 'underline', 'vbox',
+];
+const KATEX_DRIFT_CLASS_SET = new Set([
+  ...KATEX_DRIFT_BASE_CLASSES,
+  ...KATEX_DRIFT_BASE_CLASSES.map((c) => `katex-${c}`),
+]);
+
+function extractKatexHtmlClasses(html) {
+  const used = new Set();
+  const marker = '<span class="katex-html"';
+  let pos = 0;
+  while ((pos = html.indexOf(marker, pos)) !== -1) {
+    let i = pos;
+    let depth = 0;
+    while (i < html.length) {
+      const nextOpen = html.indexOf('<span', i);
+      const nextClose = html.indexOf('</span>', i);
+      if (nextClose === -1) break;
+      if (nextOpen !== -1 && nextOpen < nextClose) {
+        const tagEnd = html.indexOf('>', nextOpen);
+        if (tagEnd === -1) break;
+        const openTag = html.slice(nextOpen, tagEnd + 1);
+        const classMatch = openTag.match(/\bclass\s*=\s*"([^"]*)"/i);
+        if (classMatch) {
+          for (const tok of classMatch[1].split(/\s+/)) {
+            if (tok) used.add(tok);
+          }
+        }
+        depth++;
+        i = tagEnd + 1;
+      } else {
+        depth--;
+        i = nextClose + 7;
+        if (depth <= 0) break;
+      }
+    }
+    pos = i;
+  }
+  return used;
+}
 
 const errors = [];
 const warnings = [];
@@ -158,10 +202,12 @@ for (const htmlPath of htmlFiles) {
   }
 
   // 2d. 内联 <style> 禁止外部 url(http...) 或 @import url(http...)，并校验内联 CSS 中所有字体/资源 url() 路径有效
+  const inlineStyles = [];
   for (const m of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) {
     const cssText = m[1]
       .replace(/data:image\/svg\+xml[^)"']+/gi, '')
       .replace(/https?:\/\/www\.w3\.org\/(?:2000\/svg|1999\/xlink|1998\/Math\/MathML)/gi, '');
+    inlineStyles.push(cssText);
     const extUrl = cssText.match(/(?:@import\s+(?:url\()?["']?|url\(\s*["']?)(?:https?:)?\/\/[^)"'\s]+/i);
     if (extUrl) {
       errors.push(`[cdn-leak] ${relHtml} 内联样式包含外部资产 URL: ${extUrl[0]}`);
@@ -180,6 +226,32 @@ for (const htmlPath of htmlFiles) {
           checkedLocalAssets.add(ref);
         }
       }
+    }
+  }
+
+  // 2d-katex. 校验 KaTeX 零编译报错，且内联 CSS 双向覆盖渲染 HTML 实际用到的全部易漂移类名（防 0.16 vs 0.19+ 错配）
+  const htmlNoRawText = html
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
+    .replace(/<pre\b[^>]*>[\s\S]*?<\/pre>/gi, '');
+  if (/<[^>]*\bclass\s*=\s*["'][^"']*\bkatex-error\b/i.test(htmlNoRawText)) {
+    errors.push(`[katex] ${relHtml} 存在未成功渲染的 .katex-error 公式`);
+  }
+  const usedKatexClasses = extractKatexHtmlClasses(htmlNoRawText);
+  if (usedKatexClasses.size > 0) {
+    const allInlineCss = inlineStyles.join('\n');
+    const missingClasses = [];
+    for (const cls of usedKatexClasses) {
+      if (!KATEX_DRIFT_CLASS_SET.has(cls)) continue;
+      const selectorRe = new RegExp(`\\.${cls}(?![A-Za-z0-9_-])`);
+      if (!selectorRe.test(allInlineCss)) {
+        missingClasses.push(cls);
+      }
+    }
+    if (missingClasses.length > 0) {
+      errors.push(
+        `[katex-css-mismatch] ${relHtml} 渲染的 KaTeX HTML 使用了内联 CSS 中缺失的类: ${missingClasses.sort().join(', ')}（疑似 katex 与 rehype-katex 版本错配）`
+      );
     }
   }
 

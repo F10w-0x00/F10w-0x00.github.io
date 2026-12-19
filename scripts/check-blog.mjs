@@ -4,6 +4,7 @@
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import {
   HEX_COLOR_RE,
@@ -556,10 +557,40 @@ function runHelperSelfTests() {
 
 runHelperSelfTests();
 
+// 校验根依赖 katex 与 rehype-katex 实际解析的 katex 版本严格一致（防 HTML/CSS 类名错配）
+function findPackageJson(entryPath) {
+  let dir = path.dirname(entryPath);
+  while (true) {
+    const candidate = path.join(dir, 'package.json');
+    if (fs.existsSync(candidate)) {
+      const pkg = JSON.parse(fs.readFileSync(candidate, 'utf8'));
+      if (pkg.name === 'katex') return pkg;
+    }
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  throw new Error(`Unable to locate katex package.json from ${entryPath}`);
+}
+
 const errors = [];
 const warnings = [];
 let postCount = 0;
 let draftCount = 0;
+
+try {
+  const req = createRequire(import.meta.url);
+  const rootKatexVersion = findPackageJson(req.resolve('katex')).version;
+  const rehypeKatexEntry = req.resolve('rehype-katex');
+  const rehypeKatexVersion = findPackageJson(req.resolve('katex', { paths: [rehypeKatexEntry] })).version;
+  if (rootKatexVersion !== rehypeKatexVersion) {
+    errors.push(
+      `[katex-version-drift] 根依赖 katex (${rootKatexVersion}) 与 rehype-katex 解析的 katex (${rehypeKatexVersion}) 版本不一致，会导致 HTML 与 CSS 类名错配`
+    );
+  }
+} catch (err) {
+  errors.push(`[katex-version-drift] 校验 katex 版本一致性失败: ${err.message}`);
+}
 
 if (!fs.existsSync(POSTS_DIR)) {
   console.error('错误: 未找到 posts/ 目录');

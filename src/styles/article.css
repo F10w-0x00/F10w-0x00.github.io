@@ -47,6 +47,35 @@
   object-fit: cover;
 }
 
+@media (min-width:720px) and (min-height:560px) {
+  .article-page.has-cover {
+    padding-top: 0;
+  }
+
+  .article-hero {
+    --hero-gap: clamp(20px, 3.5svh, 40px);
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    box-sizing: border-box;
+    max-height: calc(100vh - var(--site-header-height));
+    max-height: calc(100svh - var(--site-header-height));
+    margin-bottom: clamp(28px, 4svh, 52px);
+    padding-block: var(--hero-gap);
+  }
+
+  .article-hero .article-header {
+    margin-bottom: clamp(18px, 2.8svh, 34px);
+  }
+
+  .article-hero .article-cover {
+    inline-size: auto;
+    max-inline-size: 100%;
+    block-size: 100%;
+    min-block-size: 0;
+    margin: 0 auto;
+  }
+}
+
 .article-meta {
   display: flex;
   flex-wrap: nowrap;

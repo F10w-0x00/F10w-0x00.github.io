@@ -214,6 +214,23 @@ for (const htmlPath of htmlFiles) {
       checkedLocalAssets.add(cacheKey);
     }
   }
+
+  // 2f. 校验文章左侧目录每个 #id 锚点均存在于当前 HTML 文档
+  const docIds = new Set();
+  for (const m of htmlMarkupOnly.matchAll(/\bid\s*=\s*(?:"([^"]+)"|'([^']+)')/gi)) {
+    const rawId = decodeHtmlEntities(m[1] || m[2] || '');
+    if (rawId) docIds.add(rawId);
+  }
+  for (const m of htmlMarkupOnly.matchAll(/<a\b[^>]*\bclass\s*=\s*["'][^"']*\barticle-toc-link\b[^"']*["'][^>]*\bhref\s*=\s*["']#([^"']+)["'][^>]*>/gi)) {
+    const rawFrag = decodeHtmlEntities(m[1] || '');
+    let decodedFrag = rawFrag;
+    try {
+      decodedFrag = decodeURIComponent(rawFrag);
+    } catch {}
+    if (!docIds.has(rawFrag) && !docIds.has(decodedFrag)) {
+      errors.push(`[toc-anchor] ${relHtml} 目录链接 "#${rawFrag}" 未在同页找到对应 id`);
+    }
+  }
 }
 
 // 3. 扫描外部 CSS / JS 产物：零外链 CDN 泄露

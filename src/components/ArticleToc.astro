@@ -1,0 +1,140 @@
+---
+// src/components/ArticleToc.astro
+// 按需注入文章左侧滚动显现目录的样式、DOM 与 scroll-spy（仅在 >= 2 个 h2 的文章内渲染，避免污染 article.css 与无目录页面）
+export interface TocItem {
+  slug: string;
+  num: string;
+  text: string;
+}
+
+interface Props {
+  part: 'head' | 'body';
+  items?: TocItem[];
+}
+
+const { part, items = [] } = Astro.props;
+
+const tocCss =
+  '.article-body-layout{position:relative}' +
+  '.article-toc{display:none;position:absolute;top:0;bottom:0;right:calc(100% + 44px);width:176px}' +
+  'html.js .article-toc{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .24s ease,visibility .24s ease}' +
+  'html.js .article-toc.is-visible{opacity:1;visibility:visible;pointer-events:auto}' +
+  '.article-toc-nav{position:sticky;top:calc(var(--site-header-height) + 40px);max-height:calc(100vh - var(--site-header-height) - 64px);max-height:calc(100svh - var(--site-header-height) - 64px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}' +
+  '.article-toc-nav::-webkit-scrollbar{display:none}' +
+  '.article-toc-list{list-style:none;margin:0;padding:0}' +
+  '.article-toc-list li{border-top:1px solid var(--border-soft)}' +
+  '.article-toc-list li:last-child{border-bottom:1px solid var(--border-soft)}' +
+  '.article-toc-link{display:grid;grid-template-columns:2.2em minmax(0,1fr);column-gap:8px;align-items:baseline;padding:9px 0;font-size:13px;line-height:1.5;font-weight:450;color:var(--muted-strong);text-decoration:none;transition:color .2s ease-out}' +
+  '.article-toc-num{font:500 11.5px/1.6 var(--font-mono);font-variant-numeric:tabular-nums;color:var(--muted);transition:color .2s ease-out}' +
+  '.article-toc-text{min-width:0;overflow-wrap:anywhere}' +
+  '.article-toc-link[aria-current]{color:var(--text)}' +
+  '.article-toc-link[aria-current] .article-toc-num{color:var(--link-internal)}' +
+  '.article-toc-list:hover .article-toc-link:not(:hover):not(:focus-visible),.article-toc-list:hover .article-toc-link:not(:hover):not(:focus-visible) .article-toc-num{color:color-mix(in srgb,var(--muted) 45%,var(--bg))}' +
+  '.article-toc-link:hover,.article-toc-link:focus-visible,.article-toc-link:hover .article-toc-num,.article-toc-link:focus-visible .article-toc-num{color:var(--link-internal)}' +
+  '.article-toc-link:focus-visible{outline:2px solid color-mix(in srgb,var(--link-internal) 48%,transparent);outline-offset:2px;border-radius:3px}' +
+  '@media (min-width:1120px) and (min-height:560px){html[data-content-width=s] .article-toc{display:block}}' +
+  '@media (min-width:1420px) and (min-height:560px){html:not([data-content-width=l]) .article-toc{display:block}}' +
+  '@media (min-width:1680px) and (min-height:560px){.article-toc{display:block}}' +
+  '@media (prefers-reduced-motion:reduce){html.js .article-toc,.article-toc-link,.article-toc-num{transition:none}}' +
+  '@media print{.article-toc{display:none!important}}';
+---
+
+{part === 'head' && <style is:inline set:html={tocCss} />}
+
+{part === 'body' && items.length >= 2 && (
+  <>
+    <aside class="article-toc" data-article-toc>
+      <nav class="article-toc-nav" aria-label="目录">
+        <ol class="article-toc-list">
+          {items.map((item) => (
+            <li>
+              <a class="article-toc-link" href={`#${item.slug}`}>
+                <span class="article-toc-num" aria-hidden="true">{item.num}</span>
+                <span class="article-toc-text">{item.text}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+    </aside>
+    <script is:inline>
+      (() => {
+        function initToc() {
+          const toc = document.querySelector('[data-article-toc]');
+          const prose = document.querySelector('.article-body-layout .prose');
+          if (!toc || !prose) return;
+          const links = [...toc.querySelectorAll('a[href^="#"]')];
+          if (!links.length) return;
+          const targets = links.map((a) => {
+            let id = (a.getAttribute('href') || '').slice(1);
+            try {
+              id = decodeURIComponent(id);
+            } catch {}
+            return document.getElementById(id);
+          });
+          let raf = 0;
+          let lockedIdx = -1;
+          let lockTimer = 0;
+          let activeIdx = -1;
+          function setActive(idx) {
+            if (idx === activeIdx) return;
+            if (activeIdx >= 0 && links[activeIdx]) {
+              links[activeIdx].removeAttribute('aria-current');
+            }
+            activeIdx = idx;
+            if (idx >= 0 && links[idx]) {
+              links[idx].setAttribute('aria-current', 'location');
+            }
+          }
+          function update() {
+            raf = 0;
+            const pr = prose.getBoundingClientRect();
+            const vh = window.innerHeight || document.documentElement.clientHeight;
+            const visible = window.scrollY > 80 && pr.top <= vh * 0.65;
+            toc.classList.toggle('is-visible', visible);
+            if (lockedIdx >= 0) {
+              setActive(lockedIdx);
+              return;
+            }
+            if (pr.bottom <= vh - 16) {
+              setActive(links.length - 1);
+              return;
+            }
+            const line = vh * 0.33 + 4;
+            let current = 0;
+            for (let i = 0; i < targets.length; i++) {
+              const t = targets[i];
+              if (t && t.getBoundingClientRect().top <= line) current = i;
+            }
+            setActive(current);
+          }
+          function schedule() {
+            if (!raf) raf = window.requestAnimationFrame(update);
+          }
+          function unlock() {
+            lockedIdx = -1;
+            clearTimeout(lockTimer);
+            schedule();
+          }
+          links.forEach((a, i) => {
+            a.addEventListener('click', () => {
+              lockedIdx = i;
+              setActive(i);
+              clearTimeout(lockTimer);
+              lockTimer = setTimeout(unlock, 950);
+            });
+          });
+          window.addEventListener('scroll', schedule, { passive: true });
+          window.addEventListener('resize', schedule, { passive: true });
+          window.addEventListener('scrollend', () => { if (lockedIdx >= 0) unlock(); }, { passive: true });
+          update();
+        }
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', initToc, { once: true });
+        } else {
+          initToc();
+        }
+      })();
+    </script>
+  </>
+)}

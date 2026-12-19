@@ -167,15 +167,11 @@ p {
   height: var(--site-header-height);
   border-bottom: 1px solid var(--border-soft);
   padding: 6px 0;
-  background: color-mix(in srgb,var(--bg) 84%,transparent);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
+  background: var(--bg);
 }
 
 html[data-page="home"] .site-header {
-  background: var(--bg);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  border-bottom-color: transparent;
 }
 
 .site-shell>main {
@@ -226,10 +222,10 @@ html[data-page="home"] .site-header {
 
 .site-nav a {
   color: var(--muted);
-  border-radius: 999px;
+  border-radius: 4px;
   padding: 3px 12px;
-  font-size: .94rem;
-  font-weight: 600;
+  font-size: .88rem;
+  font-weight: 500;
   line-height: 1.4;
   text-decoration: none;
 }
@@ -242,7 +238,7 @@ html[data-page="home"] .site-header {
 
 .site-nav a[aria-current=page] {
   background: var(--bg-soft);
-  font-weight: 650;
+  font-weight: 560;
 }
 
 .site-header-actions {
@@ -260,8 +256,8 @@ html[data-page="home"] .site-header {
   width: 31px;
   height: 31px;
   border: 1px solid var(--border-soft);
-  border-radius: 999px;
-  background: var(--bg-soft);
+  border-radius: 6px;
+  background: transparent;
   color: var(--muted-strong);
   cursor: pointer;
   transition: color .18s ease,background-color .18s ease,border-color .18s ease,box-shadow .18s ease;
@@ -300,33 +296,19 @@ html[data-page="home"] .site-header {
   z-index: 20;
   display: grid;
   gap: 14px;
-  width: min(330px,calc(100vw - 28px));
+  width: min(280px, calc(100vw - 28px));
   max-height: calc(100vh - 74px);
   max-height: calc(100dvh - max(60px,env(safe-area-inset-top)) - max(14px,env(safe-area-inset-bottom)));
   overflow-y: auto;
   overscroll-behavior: contain;
-  border: 0;
-  border-radius: 18px;
-  background: color-mix(in srgb,var(--surface) 94%,var(--bg-soft));
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
   box-shadow: var(--floating-panel-shadow);
   padding: 12px;
   color: var(--text);
   transform-origin: top right;
   animation: site-settings-panel-in .15s ease;
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
-}
-
-html.is-theme-transitioning .site-header {
-  background: var(--bg);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
-html.is-theme-transitioning .site-settings-panel:not([hidden]) {
-  background: var(--surface);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
 
 .site-settings-panel.is-closing {
@@ -375,8 +357,8 @@ html.is-theme-transitioning .site-settings-panel:not([hidden]) {
 .site-settings-title {
   margin: 0;
   color: var(--text);
-  font-size: 1.12rem;
-  font-weight: 720;
+  font-size: .96rem;
+  font-weight: 600;
   line-height: 1.2;
   text-align: center;
 }
@@ -404,19 +386,19 @@ html.is-theme-transitioning .site-settings-panel:not([hidden]) {
 
 .site-setting-label {
   color: var(--muted-strong);
-  font-size: .84rem;
-  font-weight: 680;
+  font-size: .82rem;
+  font-weight: 560;
   line-height: 1.2;
   padding-inline-start: 8px;
   white-space: nowrap;
 }
 
 .segmented-control {
-  --segmented-gap: 3px;
-  --segmented-padding: 3px;
+  --segmented-gap: 2px;
+  --segmented-padding: 2px;
   --segmented-thumb-bg: var(--surface);
   --segmented-thumb-border: transparent;
-  --segmented-thumb-shadow: 0 1px 5px color-mix(in srgb, var(--accent) 20%, transparent);
+  --segmented-thumb-shadow: none;
   --segmented-active-color: var(--text);
   --segmented-thumb-offset: 0;
   display: grid;
@@ -424,7 +406,7 @@ html.is-theme-transitioning .site-settings-panel:not([hidden]) {
   gap: var(--segmented-gap);
   min-width: 0;
   border: 1px solid var(--border-soft);
-  border-radius: 999px;
+  border-radius: 6px;
   background: var(--bg-soft);
   overflow: hidden;
   padding: var(--segmented-padding);
@@ -442,7 +424,7 @@ html.is-theme-transitioning .site-settings-panel:not([hidden]) {
   box-sizing: border-box;
   width: calc((100% - var(--segmented-padding) - var(--segmented-padding) - var(--segmented-gap) - var(--segmented-gap)) / 3);
   border: 1px solid var(--segmented-thumb-border);
-  border-radius: 999px;
+  border-radius: 4px;
   background: var(--segmented-thumb-bg);
   box-shadow: var(--segmented-thumb-shadow);
   transform: translate(var(--segmented-thumb-offset));
@@ -473,12 +455,12 @@ html.is-theme-transitioning .site-settings-panel:not([hidden]) {
   min-width: 0;
   min-height: 28px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 4px;
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: .82rem;
-  font-weight: 720;
+  font-size: .78rem;
+  font-weight: 520;
   line-height: 1;
   padding: 4px 10px;
   cursor: pointer;

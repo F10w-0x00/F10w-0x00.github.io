@@ -418,7 +418,7 @@
   }
 
   .post-card-link.has-cover {
-    grid-template-columns: minmax(0,1fr) clamp(128px,40vw,160px);
+    grid-template-columns: minmax(0,1fr) clamp(96px,28vw,120px);
   }
 
   .post-card h2 {

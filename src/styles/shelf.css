@@ -22,7 +22,6 @@ html[data-page="home"] {
   --accent: #82827c;
   --accent-strong: #52524e;
   --accent-soft: #eaeae6;
-  --link-internal: #456584;
   --floating-panel-shadow: 0 10px 30px rgba(28, 28, 26, .08), 0 1px 3px rgba(28, 28, 26, .05);
 }
 
@@ -40,7 +39,6 @@ html[data-page="home"] {
     --accent: #a6a6a0;
     --accent-strong: #d4d4cf;
     --accent-soft: #2b2b28;
-    --link-internal: #96b4d2;
     --floating-panel-shadow: 0 12px 36px rgba(0, 0, 0, .46), 0 1px 3px rgba(0, 0, 0, .3);
   }
 }
@@ -58,7 +56,6 @@ html[data-page="home"][data-theme="light"] {
   --accent: #82827c;
   --accent-strong: #52524e;
   --accent-soft: #eaeae6;
-  --link-internal: #456584;
   --floating-panel-shadow: 0 10px 30px rgba(28, 28, 26, .08), 0 1px 3px rgba(28, 28, 26, .05);
 }
 
@@ -75,63 +72,7 @@ html[data-page="home"][data-theme="dark"] {
   --accent: #a6a6a0;
   --accent-strong: #d4d4cf;
   --accent-soft: #2b2b28;
-  --link-internal: #96b4d2;
   --floating-panel-shadow: 0 12px 36px rgba(0, 0, 0, .46), 0 1px 3px rgba(0, 0, 0, .3);
-}
-
-html[data-page="home"] .site-header {
-  border-bottom-color: transparent;
-}
-
-html[data-page="home"] .site-nav a {
-  border-radius: var(--radius-sm);
-  font-size: .88rem;
-  font-weight: 500;
-}
-
-html[data-page="home"] .site-nav a[aria-current="page"] {
-  font-weight: 560;
-}
-
-html[data-page="home"] .settings-button {
-  border-radius: var(--radius-md);
-  background: transparent;
-}
-
-html[data-page="home"] .site-settings-panel {
-  width: min(280px, calc(100vw - 28px));
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
-html[data-page="home"] .site-settings-title {
-  font-size: .96rem;
-  font-weight: 600;
-}
-
-html[data-page="home"] .site-setting-label {
-  font-size: .82rem;
-  font-weight: 560;
-}
-
-html[data-page="home"] .segmented-control {
-  --segmented-gap: 2px;
-  --segmented-padding: 2px;
-  --segmented-thumb-shadow: none;
-  border-radius: var(--radius-md);
-}
-
-html[data-page="home"] .segmented-control:before,
-html[data-page="home"] .segmented-control button {
-  border-radius: var(--radius-sm);
-}
-
-html[data-page="home"] .segmented-control button {
-  font-size: .78rem;
-  font-weight: 520;
 }
 
 html[data-page="home"] .site-shell {

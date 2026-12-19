@@ -19,8 +19,8 @@ import {
 } from '../utils/shelf-layout.mjs';
 
 const { items, sections } = await getShelfData();
-const hasAnyDomains = sections.some((sec) => sec.domains.length > 0);
-const initialSectionHasDomains = (sections[0]?.domains.length ?? 0) > 0;
+const hasAnyDomains = sections.some((sec) => sec.domains.length > 1);
+const initialSectionHasDomains = (sections[0]?.domains.length ?? 0) > 1;
 const isInfinite = items.length >= 7;
 
 const ssrCullRadius = computeDynamicCullRadius(items.length, SSR_VIEWPORT_HALF_W);
@@ -197,7 +197,7 @@ const serializedPayload = JSON.stringify(clientPayload)
                   role="group"
                   aria-label={`${sec.label} 领域`}
                   data-domain-section={sec.type}
-                  hidden={secIdx !== 0 || sec.domains.length === 0}
+                  hidden={secIdx !== 0 || sec.domains.length <= 1}
                 >
                   {sec.domains.map((dom, domIdx) => (
                     <button

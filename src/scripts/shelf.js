@@ -403,7 +403,7 @@ function initShelf() {
         domainLists.forEach((list) => {
           const isCurrentSection = list.dataset.domainSection === activeType;
           const chips = list.querySelectorAll('[data-shelf-domain]');
-          const hasChips = chips.length > 0;
+          const hasChips = chips.length > 1;
           list.hidden = !isCurrentSection || !hasChips;
           if (isCurrentSection && hasChips) {
             activeSectionHasDomains = true;

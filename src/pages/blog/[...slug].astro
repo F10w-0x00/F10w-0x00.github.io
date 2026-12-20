@@ -7,7 +7,6 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import MathStyles from '../../components/MathStyles.astro';
 import MonoFont from '../../components/MonoFont.astro';
 import ItalicFont from '../../components/ItalicFont.astro';
-import ArticleToc, { type TocItem } from '../../components/ArticleToc.astro';
 import { getAllPosts, type BlogPost } from '../../utils/posts';
 import '../../styles/article.css';
 
@@ -42,28 +41,7 @@ interface Props {
 }
 
 const { post, prevPost, nextPost, categoryPosts } = Astro.props;
-const { Content, headings } = await render(post.entry);
-const rawTocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 4);
-const minTocDepth = rawTocHeadings.length > 0 ? Math.min(...rawTocHeadings.map((h) => h.depth)) : 2;
-const tocItems: TocItem[] =
-  rawTocHeadings.length >= 2
-    ? rawTocHeadings.map((h, i) => {
-        const level = Math.min(3, Math.max(1, h.depth - minTocDepth + 1)) as 1 | 2 | 3;
-        let parentIdx = -1;
-        for (let j = i - 1; j >= 0; j--) {
-          if (rawTocHeadings[j].depth < h.depth) {
-            parentIdx = j;
-            break;
-          }
-        }
-        return {
-          slug: h.slug,
-          text: h.text.trim() || h.text,
-          level,
-          parentIdx,
-        };
-      })
-    : [];
+const { Content } = await render(post.entry);
 const safeListId = `post-category-list-${post.slug.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
 const coverWidths = post.cover
   ? Array.from(new Set([640, 960, 1280].map((w) => Math.min(w, post.cover!.width)))).sort((a, b) => a - b)
@@ -80,7 +58,6 @@ const coverWidths = post.cover
     {post.hasMath && <MathStyles />}
     {post.hasCode && <MonoFont />}
     {post.hasItalic && <ItalicFont />}
-    {tocItems.length >= 2 && <ArticleToc part="head" />}
   </Fragment>
 
   <div class="article-reading-shell">
@@ -91,43 +68,7 @@ const coverWidths = post.cover
     >
       {post.cover ? (
         <div class="article-hero">
-          <header class="article-header">
-            <div class="article-eyebrow">
-              <a
-                class="article-category"
-                href={`/blog/?category=${encodeURIComponent(post.category)}`}
-                aria-label={`查看 ${post.category} 类型的文档`}
-              >
-                {post.category}
-              </a>
-              <p class="post-meta article-meta">
-                <time datetime={post.dateISO}>{post.dateFormatted}</time>
-                <span aria-hidden="true">/</span>
-                <span>{post.words}</span>
-              </p>
-            </div>
-            <h1 id="post-title">{post.title}</h1>
-            {post.description && <p class="article-lead">{post.description}</p>}
-          </header>
-
-          <div class="article-cover-stage">
-            <figure class="article-cover">
-              <Image
-                src={post.cover}
-                alt={post.title}
-                width={Math.min(post.cover.width, 1280)}
-                widths={coverWidths}
-                sizes="(max-width: 820px) calc(100vw - 48px), 960px"
-                loading="eager"
-                fetchpriority="high"
-                decoding="async"
-              />
-            </figure>
-          </div>
-        </div>
-      ) : (
-        <header class="article-header">
-          <div class="article-eyebrow">
+          <header class="article-header has-article-category">
             <a
               class="article-category"
               href={`/blog/?category=${encodeURIComponent(post.category)}`}
@@ -140,24 +81,45 @@ const coverWidths = post.cover
               <span aria-hidden="true">/</span>
               <span>{post.words}</span>
             </p>
-          </div>
+            <h1 id="post-title">{post.title}</h1>
+            {post.description && <p>{post.description}</p>}
+          </header>
+
+          <figure class="article-cover">
+            <Image
+              src={post.cover}
+              alt={post.title}
+              width={Math.min(post.cover.width, 1280)}
+              widths={coverWidths}
+              sizes="(max-width: 820px) calc(100vw - 48px), 960px"
+              loading="eager"
+              fetchpriority="high"
+              decoding="async"
+            />
+          </figure>
+        </div>
+      ) : (
+        <header class="article-header has-article-category">
+          <a
+            class="article-category"
+            href={`/blog/?category=${encodeURIComponent(post.category)}`}
+            aria-label={`查看 ${post.category} 类型的文档`}
+          >
+            {post.category}
+          </a>
+          <p class="post-meta article-meta">
+            <time datetime={post.dateISO}>{post.dateFormatted}</time>
+            <span aria-hidden="true">/</span>
+            <span>{post.words}</span>
+          </p>
           <h1 id="post-title">{post.title}</h1>
-          {post.description && <p class="article-lead">{post.description}</p>}
+          {post.description && <p>{post.description}</p>}
         </header>
       )}
 
-      {tocItems.length >= 2 ? (
-        <div class="article-body-layout">
-          <ArticleToc part="body" items={tocItems} />
-          <div class="prose">
-            <Content />
-          </div>
-        </div>
-      ) : (
-        <div class="prose">
-          <Content />
-        </div>
-      )}
+      <div class="prose">
+        <Content />
+      </div>
 
       <!-- 本文所属分类 -->
       <section

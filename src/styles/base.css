@@ -165,11 +165,9 @@ p {
   z-index: 10;
   width: 100%;
   height: var(--site-header-height);
-  border-bottom: 1px solid color-mix(in srgb,var(--text) 6%,transparent);
+  border-bottom: 1px solid var(--border-soft);
   padding: 6px 0;
-  background: color-mix(in srgb,var(--bg) 82%,transparent);
-  -webkit-backdrop-filter: saturate(180%) blur(14px);
-  backdrop-filter: saturate(180%) blur(14px);
+  background: var(--bg);
 }
 
 html[data-page="home"] .site-header {
@@ -303,13 +301,11 @@ html[data-page="home"] .site-header {
   max-height: calc(100dvh - max(60px,env(safe-area-inset-top)) - max(14px,env(safe-area-inset-bottom)));
   overflow-y: auto;
   overscroll-behavior: contain;
-  border: 1px solid color-mix(in srgb,var(--text) 10%,transparent);
-  border-radius: 12px;
-  background: color-mix(in srgb,var(--surface) 92%,transparent);
-  -webkit-backdrop-filter: saturate(180%) blur(18px);
-  backdrop-filter: saturate(180%) blur(18px);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
   box-shadow: var(--floating-panel-shadow);
-  padding: 14px;
+  padding: 12px;
   color: var(--text);
   transform-origin: top right;
   animation: site-settings-panel-in .15s ease;
@@ -401,8 +397,8 @@ html[data-page="home"] .site-header {
   --segmented-gap: 2px;
   --segmented-padding: 2px;
   --segmented-thumb-bg: var(--surface);
-  --segmented-thumb-border: rgba(0, 0, 0, .05);
-  --segmented-thumb-shadow: 0 1px 3px rgba(0, 0, 0, .08), 0 1px 1px rgba(0, 0, 0, .04);
+  --segmented-thumb-border: transparent;
+  --segmented-thumb-shadow: none;
   --segmented-active-color: var(--text);
   --segmented-thumb-offset: 0;
   display: grid;
@@ -410,7 +406,7 @@ html[data-page="home"] .site-header {
   gap: var(--segmented-gap);
   min-width: 0;
   border: 1px solid var(--border-soft);
-  border-radius: 8px;
+  border-radius: 6px;
   background: var(--bg-soft);
   overflow: hidden;
   padding: var(--segmented-padding);
@@ -428,7 +424,7 @@ html[data-page="home"] .site-header {
   box-sizing: border-box;
   width: calc((100% - var(--segmented-padding) - var(--segmented-padding) - var(--segmented-gap) - var(--segmented-gap)) / 3);
   border: 1px solid var(--segmented-thumb-border);
-  border-radius: 6px;
+  border-radius: 4px;
   background: var(--segmented-thumb-bg);
   box-shadow: var(--segmented-thumb-shadow);
   transform: translate(var(--segmented-thumb-offset));
@@ -459,7 +455,7 @@ html[data-page="home"] .site-header {
   min-width: 0;
   min-height: 28px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 4px;
   background: transparent;
   color: var(--muted);
   font: inherit;
@@ -483,7 +479,6 @@ html[data-page="home"] .site-header {
 
 .segmented-control button.is-active {
   color: var(--segmented-active-color);
-  font-weight: 600;
 }
 
 @media (prefers-color-scheme:dark) {
